@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analiză Preferințe Jocuri Video</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+    <style>
+        :root {
+            --primary-color: #3f51b5;
+            --secondary-color: #f50057;
+            --background-color: #f5f5f5;
+            --card-color: #ffffff;
+            --text-color: #333333;
+            --border-color: #dddddd;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            transition: all 0.3s ease;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.8rem;
+        }
+
+        .language-selector {
+            display: flex;
+            gap: 10px;
+        }
+
+        .lang-btn {
+            background: transparent;
+            border: 1px solid white;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .lang-btn.active {
+            background-color: white;
+            color: var(--primary-color);
+        }
+
+        .filters {
+            display: flex;
+            gap: 15px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            background-color: var(--card-color);
+            border: 1px solid var(--border-color);
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .filter-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(500px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .chart-card {
+            background-color: var(--card-color);
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            padding: 20px;
+            transition: transform 0.3s ease;
+        }
+
+        .chart-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .chart-title {
+            font-size: 1.2rem;
+            margin-top: 0;
+            margin-bottom: 15px;
+            color: var(--primary-color);
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+        }
+
+        .age-comparison {
+            display: none;
+            margin-top: 15px;
+        }
+
+        .age-comparison.active {
+            display: block;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            margin-top: 40px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        @media (max-width: 768px) {
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .chart-wrapper {
+                height: 250px;
+            }
+            
+            .filters {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1 id="header-title">Analiză Preferințe Jocuri Video</h1>
+        <div class="language-selector">
+            <button class="lang-btn active" data-lang="ro">RO</button>
+            <button class="lang-btn" data-lang="ru">RU</button>
+            <button class="lang-btn" data-lang="en">EN</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="filters">
+            <button class="filter-btn active" data-age="all" id="btn-all">Toate vârstele</button>
+            <button class="filter-btn" data-age="18-25" id="btn-18-25">18-25 ani</button>
+            <button class="filter-btn" data-age="26-35" id="btn-26-35">26-35 ani</button>
+            <button class="filter-btn" data-age="36-50" id="btn-36-50">36-50 ani</button>
+            <button class="filter-btn" data-age="sub-18" id="btn-sub-18">Sub 18 ani</button>
+            <button class="filter-btn" data-age="peste-50" id="btn-peste-50">Peste 50 ani</button>
+        </div>
+
+        <div class="charts-container">
+            <!-- Diagramele vor fi generate dinamic cu JavaScript -->
+        </div>
+    </div>
+
+    <footer>
+        <p id="footer-text">© 2023 Analiză Preferințe Jocuri Video. Toate drepturile rezervate.</p>
+    </footer>
+
+    <script>
+        // Datele din fișierele Excel
+        const data = {
+            "all": {
+                "age": {
+                    "Sub 18": 2.25,
+                    "18–25": 29.25,
+                    "26–35": 48.75,
+                    "36–50": 18.25,
+                    "Peste 50": 1.5
+                },
+                "gender": {
+                    "Masculin": 89.5,
+                    "Feminin": 9.5,
+                    "Altul": 1.0
+                },
+                "frequency": {
+                    "Zilnic": 56.5,
+                    "De câteva ori pe săptămână": 38.0,
+                    "Rar": 5.5
+                },
+                "devices": {
+                    "PC": 82.0,
+                    "Consolă": 16.25,
+                    "Telefon": 3.0,
+                    "PS": 0.5
+                },
+                "genres": {
+                    "Acțiune": 75.25,
+                    "Aventură": 65.75,
+                    "Strategie": 32.0,
+                    "RPG": 76.5,
+                    "Horror": 19.25,
+                    "Sandbox": 24.0,
+                    "Platformă": 24.0,
+                    "Simulare": 21.75,
+                    "Shooter-e": 48.0
+                },
+                "play_mode": {
+                    "Solo": 75.5,
+                    "Multiplayer": 8.75,
+                    "Nu contează": 16.0
+                },
+                "session_duration": {
+                    "Sub 30 min": 1.75,
+                    "30–60 min": 12.5,
+                    "1–2 ore": 40.0,
+                    "Peste 2 ore": 46.0
+                },
+                "perspective": {
+                    "First person": 16.0,
+                    "Third person": 25.25,
+                    "2D": 0.5,
+                    "Top-down": 5.0,
+                    "Nu contează": 53.25
+                },
+                "attraction": {
+                    "Povestea": 80.5,
+                    "Gameplay-ul": 90.0,
+                    "Grafica": 27.25,
+                    "Atmosfera": 72.0,
+                    "Muzica": 44.0,
+                    "Provocarea": 19.25,
+                    "Inovația": 18.75
+                },
+                "visual_style": {
+                    "Realist": 19.25,
+                    "Stilizat/desenat": 24.0,
+                    "Pixel art": 1.5,
+                    "Nu contează": 53.5
+                },
+                "choice_importance": {
+                    "Deloc": 18.75,
+                    "Puțin": 23.75,
+                    "Moderat": 43.75,
+                    "Foarte mult": 14.0
+                },
+                "difficulty": {
+                    "Ușor": 7.5,
+                    "Moderat": 55.25,
+                    "Provocator": 27.5,
+                    "Extrem": 10.0
+                },
+                "atmosphere": {
+                    "Relaxantă": 23.0,
+                    "Întunecată": 41.0,
+                    "Melancolică": 29.25,
+                    "Misterioasă": 49.5,
+                    "Energică": 18.5,
+                    "Nu contează": 34.5
+                },
+                "played_for_story": {
+                    "Da": 85.5,
+                    "Nu": 10.75,
+                    "Nu-mi amintesc": 4.0
+                },
+                "serious_themes": {
+                    "Deloc": 2.75,
+                    "Puțin": 13.25,
+                    "Moderat": 39.0,
+                    "Foarte mult": 45.5
+                },
+                "narrative_structure": {
+                    "Liniară": 16.25,
+                    "Cu finaluri multiple": 39.25,
+                    "Fără poveste": 0.75,
+                    "Nu contează": 44.0
+                }
+            },
+            "18-25": {
+                "gender": {
+                    "Masculin": 88.5,
+                    "Feminin": 8.5,
+                    "Altul": 3.0
+                },
+                "frequency": {
+                    "Zilnic": 66.7,
+                    "De câteva ori pe săptămână": 25.5,
+                    "Rar": 7.8
+                },
+                "devices": {
+                    "PC": 73.9,
+                    "Consolă": 18.2,
+                    "Telefon": 4.8,
+                    "PS": 3.0
+                },
+                "genres": {
+                    "Acțiune": 83.6,
+                    "Aventură": 72.7,
+                    "Strategie": 30.3,
+                    "RPG": 69.7,
+                    "Horror": 21.2,
+                    "Sandbox": 24.2,
+                    "Platformă": 15.2,
+                    "Simulare": 18.2,
+                    "Shooter-e": 48.5
+                },
+                "play_mode": {
+                    "Solo": 72.7,
+                    "Multiplayer": 6.1,
+                    "Nu contează": 21.2
+                },
+                "session_duration": {
+                    "Sub 30 min": 3.0,
+                    "30–60 min": 9.1,
+                    "1–2 ore": 33.3,
+                    "Peste 2 ore": 54.5
+                },
+                "perspective": {
+                    "First person": 18.2,
+                    "Third person": 21.2,
+                    "2D": 0.0,
+                    "Top-down": 3.0,
+                    "Nu contează": 57.6
+                },
+                "attraction": {
+                    "Povestea": 84.8,
+                    "Gameplay-ul": 81.8,
+                    "Grafica": 33.3,
+                    "Atmosfera": 72.7,
+                    "Muzica": 45.5,
+                    "Provocarea": 24.2,
+                    "Inovația": 12.1
+                },
+                "visual_style": {
+                    "Realist": 15.2,
+                    "Stilizat/desenat": 33.3,
+                    "Pixel art": 0.0,
+                    "Nu contează": 51.5
+                },
+                "choice_importance": {
+                    "Deloc": 12.1,
+                    "Puțin": 24.2,
+                    "Moderat": 42.4,
+                    "Foarte mult": 21.2
+                },
+                "difficulty": {
+                    "Ușor": 6.1,
+                    "Moderat": 51.5,
+                    "Provocator": 27.3,
+                    "Extrem": 15.2
+                },
+                "atmosphere": {
+                    "Relaxantă": 21.2,
+                    "Întunecată": 42.4,
+                    "Melancolică": 30.3,
+                    "Misterioasă": 45.5,
+                    "Energică": 27.3,
+                    "Nu contează": 15.2
+                },
+                "played_for_story": {
+                    "Da": 90.9,
+                    "Nu": 6.1,
+                    "Nu-mi amintesc": 3.0
+                },
+                "serious_themes": {
+                    "Deloc": 3.0,
+                    "Puțin": 12.1,
+                    "Moderat": 36.4,
+                    "Foarte mult": 48.5
+                },
+                "narrative_structure": {
+                    "Liniară": 24.2,
+                    "Cu finaluri multiple": 33.3,
+                    "Fără poveste": 0.0,
+                    "Nu contează": 42.4
+                }
+            },
+            "26-35": {
+                "gender": {
+                    "Masculin": 89.7,
+                    "Feminin": 8.6,
+                    "Altul": 1.7
+                },
+                "frequency": {
+                    "Zilnic": 68.1,
+                    "De câteva ori pe săptămână": 25.9,
+                    "Rar": 6.0
+                },
+                "devices": {
+                    "PC": 72.4,
+                    "Consolă": 18.5,
+                    "Telefon": 8.0,
+                    "PS": 1.1
+                },
+                "genres": {
+                    "Acțiune": 85.3,
+                    "Aventură": 74.1,
+                    "Strategie": 31.9,
+                    "RPG": 72.4,
+                    "Horror": 25.0,
+                    "Sandbox": 19.8,
+                    "Platformă": 15.5,
+                    "Simulare": 17.2,
+                    "Shooter-e": 44.8
+                },
+                "play_mode": {
+                    "Solo": 75.9,
+                    "Multiplayer": 20.7,
+                    "Nu contează": 3.4
+                },
+                "session_duration": {
+                    "Sub 30 min": 0.9,
+                    "30–60 min": 7.8,
+                    "1–2 ore": 41.0,
+                    "Peste 2 ore": 50.0
+                },
+                "perspective": {
+                    "First person": 15.5,
+                    "Third person": 22.4,
+                    "2D": 0.0,
+                    "Top-down": 3.4,
+                    "Nu contează": 58.6
+                },
+                "attraction": {
+                    "Povestea": 87.1,
+                    "Gameplay-ul": 84.5,
+                    "Grafica": 31.0,
+                    "Atmosfera": 75.9,
+                    "Muzica": 44.8,
+                    "Provocarea": 25.9,
+                    "Inovația": 15.5
+                },
+                "visual_style": {
+                    "Realist": 13.8,
+                    "Stilizat/desenat": 31.0,
+                    "Pixel art": 0.0,
+                    "Nu contează": 55.2
+                },
+                "choice_importance": {
+                    "Deloc": 13.8,
+                    "Puțin": 19.0,
+                    "Moderat": 41.4,
+                    "Foarte mult": 25.9
+                },
+                "difficulty": {
+                    "Ușor": 6.9,
+                    "Moderat": 50.0,
+                    "Provocator": 31.0,
+                    "Extrem": 12.1
+                },
+                "atmosphere": {
+                    "Relaxantă": 22.4,
+                    "Întunecată": 44.8,
+                    "Melancolică": 31.0,
+                    "Misterioasă": 44.8,
+                    "Energică": 25.9,
+                    "Nu contează": 15.5
+                },
+                "played_for_story": {
+                    "Da": 93.1,
+                    "Nu": 5.2,
+                    "Nu-mi amintesc": 1.7
+                },
+                "serious_themes": {
+                    "Deloc": 2.6,
+                    "Puțin": 10.3,
+                    "Moderat": 37.1,
+                    "Foarte mult": 50.0
+                },
+                "narrative_structure": {
+                    "Liniară": 19.0,
+                    "Cu finaluri multiple": 36.2,
+                    "Fără poveste": 0.0,
+                    "Nu contează": 44.8
+                }
+            },
+            "36-50": {
+                "gender": {
+                    "Masculin": 83.33,
+                    "Feminin": 12.50,
+                    "Altul": 4.17
+                },
+                "frequency": {
+                    "Zilnic": 62.50,
+                    "De câteva ori pe săptămână": 29.17,
+                    "Rar": 8.33
+                },
+                "devices": {
+                    "PC": 70.83,
+                    "Consolă": 29.17,
+                    "Telefon": 3.0,
+                    "PS/VR": 4.17
+                },
+                "genres": {
+                    "Acțiune": 41.67,
+                    "Aventură": 65.75,
+                    "Strategie": 32.0,
+                    "RPG": 76.5,
+                    "Horror": 20.83,
+                    "Sandbox": 37.5,
+                    "Platformă": 29.17,
+                    "Simulare": 37.50,
+                    "Shooter-e": 29.17
+                },
+                "play_mode": {
+                    "Solo": 83.33,
+                    "Multiplayer": 12.5,
+                    "Nu contează": 4.17
+                },
+                "session_duration": {
+                    "Sub 30 min": 8.33,
+                    "30–60 min": 29.17,
+                    "1–2 ore": 25.0,
+                    "Peste 2 ore": 37.50
+                },
+                "perspective": {
+                    "First person": 8.33,
+                    "Third person": 25.0,
+                    "2D": 4.17,
+                    "Top-down": 16.67,
+                    "Nu contează": 45.83
+                },
+                "attraction": {
+                    "Povestea": 66.67,
+                    "Gameplay-ul": 79.17,
+                    "Grafica": 29.17,
+                    "Atmosfera": 62.5,
+                    "Muzica": 25.0,
+                    "Provocarea": 8.33,
+                    "Inovația": 25.0
+                },
+                "visual_style": {
+                    "Realist": 12.5,
+                    "Stilizat/desenat": 29.17,
+                    "Pixel art": 4.17,
+                    "Nu contează": 54.17
+                },
+                "choice_importance": {
+                    "Deloc": 12.5,
+                    "Puțin": 25.0,
+                    "Moderat": 29.17,
+                    "Foarte mult": 33.33
+                },
+                "difficulty": {
+                    "Ușor": 8.33,
+                    "Moderat": 45.83,
+                    "Provocator": 37.5,
+                    "Extrem": 8.33
+                },
+                "atmosphere": {
+                    "Relaxantă": 33.33,
+                    "Întunecată": 25.0,
+                    "Melancolică": 25.0,
+                    "Misterioasă": 37.5,
+                    "Energică": 20.83,
+                    "Nu contează": 37.5
+                },
+                "played_for_story": {
+                    "Da": 70.83,
+                    "Nu": 20.83,
+                    "Nu-mi amintesc": 8.33
+                },
+                "serious_themes": {
+                    "Deloc": 8.33,
+                    "Puțin": 20.83,
+                    "Moderat": 37.5,
+                    "Foarte mult": 33.33
+                },
+                "narrative_structure": {
+                    "Liniară": 16.67,
+                    "Cu finaluri multiple": 37.5,
+                    "Fără poveste": 0.0,
+                    "Nu contează": 45.83
+                }
+            },
+            "sub-18": {
+                "gender": {
+                    "Masculin": 88.88,
+                    "Feminin": 11.11,
+                    "Altul": 0.0
+                },
+                "frequency": {
+                    "Zilnic": 55.55,
+                    "De câteva ori pe săptămână": 33.33,
+                    "Rar": 11.11
+                },
+                "devices": {
+                    "PC": 88.88,
+                    "Consolă": 11.11,
+                    "Telefon": 0.0,
+                    "PS": 0.0
+                },
+                "genres": {
+                    "Acțiune": 88.88,
+                    "Aventură": 88.88,
+                    "Strategie": 44.44,
+                    "RPG": 33.33,
+                    "Horror": 22.22,
+                    "Sandbox": 22.0,
+                    "Platformă": 11.0,
+                    "Simulare": 0.0,
+                    "Shooter-e": 66.0
+                },
+                "play_mode": {
+                    "Solo": 55.5,
+                    "Multiplayer": 0.0,
+                    "Nu contează": 44.5
+                },
+                "session_duration": {
+                    "Sub 30 min": 0.0,
+                    "30–60 min": 0.0,
+                    "1–2 ore": 66.6,
+                    "Peste 2 ore": 33.4
+                },
+                "perspective": {
+                    "First person": 22.2,
+                    "Third person": 11.1,
+                    "2D": 0.0,
+                    "Top-down": 0.0,
+                    "Nu contează": 66.7
+                },
+                "attraction": {
+                    "Povestea": 88.0,
+                    "Gameplay-ul": 88.0,
+                    "Grafica": 44.4,
+                    "Atmosfera": 88.8,
+                    "Muzica": 66.6,
+                    "Provocarea": 22.0,
+                    "Inovația": 0.0
+                },
+                "visual_style": {
+                    "Realist": 22.2,
+                    "Stilizat/desenat": 22.2,
+                    "Pixel art": 0.0,
+                    "Nu contează": 55.6
+                },
+                "choice_importance": {
+                    "Deloc": 11.1,
+                    "Puțin": 55.5,
+                    "Moderat": 22.2,
+                    "Foarte mult": 11.2
+                },
+                "difficulty": {
+                    "Ușor": 0.0,
+                    "Moderat": 88.8,
+                    "Provocator": 11.2,
+                    "Extrem": 0.0
+                },
+                "atmosphere": {
+                    "Relaxantă": 33.3,
+                    "Întunecată": 55.5,
+                    "Melancolică": 44.5,
+                    "Misterioasă": 44.5,
+                    "Energică": 22.2,
+                    "Nu contează": 11.1
+                },
+                "played_for_story": {
+                    "Da": 77.7,
+                    "Nu": 0.0,
+                    "Nu-mi amintesc": 22.3
+                },
+                "serious_themes": {
+                    "Deloc": 0.0,
+                    "Puțin": 11.1,
+                    "Moderat": 44.4,
+                    "Foarte mult": 44.5
+                },
+                "narrative_structure": {
+                    "Liniară": 11.0,
+                    "Cu finaluri multiple": 44.5,
+                    "Fără poveste": 0.0,
+                    "Nu contează": 44.5
+                }
+            },
+            "peste-50": {
+                "gender": {
+                    "Masculin": 50.0,
+                    "Feminin": 50.0,
+                    "Altul": 0.0
+                },
+                "frequency": {
+                    "Zilnic": 66.5,
+                    "De câteva ori pe săptămână": 16.8,
+                    "Rar": 16.7
+                },
+                "devices": {
+                    "PC": 66.5,
+                    "Consolă": 33.5,
+                    "Telefon": 0.0,
+                    "PS": 0.0
+                },
+                "genres": {
+                    "Acțiune": 50.0,
+                    "Aventură": 66.5,
+                    "Strategie": 50.0,
+                    "RPG": 83.3,
+                    "Horror": 33.5,
+                    "Sandbox": 33.5,
+                    "Platformă": 16.6,
+                    "Simulare": 33.5,
+                    "Shooter-e": 33.5
+                },
+                "play_mode": {
+                    "Solo": 66.5,
+                    "Multiplayer": 33.5,
+                    "Nu contează": 0.0
+                },
+                "session_duration": {
+                    "Sub 30 min": 0.0,
+                    "30–60 min": 0.0,
+                    "1–2 ore": 33.5,
+                    "Peste 2 ore": 66.5
+                },
+                "perspective": {
+                    "First person": 0.0,
+                    "Third person": 33.5,
+                    "2D": 0.0,
+                    "Top-down": 33.5,
+                    "Nu contează": 33.0
+                },
+                "attraction": {
+                    "Povestea": 83.3,
+                    "Gameplay-ul": 100.0,
+                    "Grafica": 50.0,
+                    "Atmosfera": 66.6,
+                    "Muzica": 66.6,
+                    "Provocarea": 33.3,
+                    "Inovația": 33.3
+                },
+                "visual_style": {
+                    "Realist": 0.0,
+                    "Stilizat/desenat": 50.0,
+                    "Pixel art": 0.0,
+                    "Nu contează": 50.0
+                },
+                "choice_importance": {
+                    "Deloc": 16.6,
+                    "Puțin": 16.6,
+                    "Moderat": 33.3,
+                    "Foarte mult": 33.5
+                },
+                "difficulty": {
+                    "Ușor": 0.0,
+                    "Moderat": 50.0,
+                    "Provocator": 33.5,
+                    "Extrem": 16.5
+                },
+                "atmosphere": {
+                    "Relaxantă": 50.0,
+                    "Întunecată": 33.5,
+                    "Melancolică": 33.5,
+                    "Misterioasă": 66.6,
+                    "Energică": 16.6,
+                    "Nu contează": 33.5
+                },
+                "played_for_story": {
+                    "Da": 83.3,
+                    "Nu": 0.0,
+                    "Nu-mi amintesc": 16.7
+                },
+                "serious_themes": {
+                    "Deloc": 0.0,
+                    "Puțin": 33.3,
+                    "Moderat": 33.5,
+                    "Foarte mult": 33.2
+                },
+                "narrative_structure": {
+                    "Liniară": 16.6,
+                    "Cu finaluri multiple": 33.3,
+                    "Fără poveste": 16.6,
+                    "Nu contează": 33.5
+                }
+            }
+        };
+
+        // Traduceri complete pentru toate textele
+        const translations = {
+            ro: {
+                "header-title": "Analiză Preferințe Jocuri Video",
+                "footer-text": "© 2023 Analiză Preferințe Jocuri Video. Toate drepturile rezervate.",
+                "all-ages": "Toate vârstele",
+                "18-25": "18-25 ani",
+                "26-35": "26-35 ani",
+                "36-50": "36-50 ani",
+                "sub-18": "Sub 18 ani",
+                "peste-50": "Peste 50 ani",
+                "age-distribution": "Distribuția pe vârste",
+                "gender": "Genul",
+                "frequency": "Cât de des joci jocuri video?",
+                "devices": "Pe ce dispozitive joci cel mai frecvent?",
+                "genres": "Ce genuri joci cel mai des?",
+                "play_mode": "Joci mai des jocuri solo sau multiplayer?",
+                "session_duration": "Cât durează de obicei o sesiune de joc?",
+                "perspective": "Ce perspectivă preferi în jocuri?",
+                "attraction": "Ce te atrage cel mai mult într-un joc?",
+                "visual_style": "Ce stil vizual preferi?",
+                "choice_importance": "Cât de important este ca alegerile tale să influențeze povestea?",
+                "difficulty": "Ce nivel de dificultate preferi?",
+                "atmosphere": "Ce atmosferă te atrage cel mai mult?",
+                "played_for_story": "Ai jucat vreodată un joc doar pentru poveste?",
+                "serious_themes": "Cât de interesat ești de jocuri care tratează teme mai serioase?",
+                "narrative_structure": "Ce tip de structură narativă preferi?",
+                "percent": "%"
+            },
+            ru: {
+                "header-title": "Анализ Предпочтений в Видеоиграх",
+                "footer-text": "© 2023 Анализ Предпочтений в Видеоиграх. Все права защищены.",
+                "all-ages": "Все возрасты",
+                "18-25": "18-25 лет",
+                "26-35": "26-35 лет",
+                "36-50": "36-50 лет",
+                "sub-18": "До 18 лет",
+                "peste-50": "Старше 50 лет",
+                "age-distribution": "Распределение по возрастам",
+                "gender": "Гендер",
+                "frequency": "Как часто вы играете в видеоигры?",
+                "devices": "На каких устройствах вы чаще всего играете?",
+                "genres": "В какие жанры вы играете чаще всего?",
+                "play_mode": "Вы чаще играете в одиночные или многопользовательские игры?",
+                "session_duration": "Сколько обычно длится игровая сессия?",
+                "perspective": "Какую перспективу вы предпочитаете в играх?",
+                "attraction": "Что вас больше всего привлекает в игре?",
+                "visual_style": "Какой визуальный стиль вы предпочитаете?",
+                "choice_importance": "Насколько важно, чтобы ваш выбор влиял на историю?",
+                "difficulty": "Какой уровень сложности вы предпочитаете?",
+                "atmosphere": "Какая атмосфера вас больше всего привлекает?",
+                "played_for_story": "Вы когда-нибудь играли в игру только из-за сюжета?",
+                "serious_themes": "Насколько вас интересуют игры, затрагивающие серьезные темы?",
+                "narrative_structure": "Какую narrative структуру вы предпочитаете?",
+                "percent": "%"
+            },
+            en: {
+                "header-title": "Video Game Preferences Analysis",
+                "footer-text": "© 2023 Video Game Preferences Analysis. All rights reserved.",
+                "all-ages": "All ages",
+                "18-25": "18-25 years",
+                "26-35": "26-35 years",
+                "36-50": "36-50 years",
+                "sub-18": "Under 18 years",
+                "peste-50": "Over 50 years",
+                "age-distribution": "Age distribution",
+                "gender": "Gender",
+                "frequency": "How often do you play video games?",
+                "devices": "On which devices do you play most often?",
+                "genres": "What genres do you play most often?",
+                "play_mode": "Do you play more solo or multiplayer games?",
+                "session_duration": "How long does a typical gaming session last?",
+                "perspective": "What perspective do you prefer in games?",
+                "attraction": "What attracts you most in a game?",
+                "visual_style": "What visual style do you prefer?",
+                "choice_importance": "How important is it that your choices influence the story?",
+                "difficulty": "What difficulty level do you prefer?",
+                "atmosphere": "What atmosphere attracts you the most?",
+                "played_for_story": "Have you ever played a game just for the story?",
+                "serious_themes": "How interested are you in games that deal with serious themes?",
+                "narrative_structure": "What type of narrative structure do you prefer?",
+                "percent": "%"
+            }
+        };
+
+        // Traduceri pentru etichetele datelor
+        const dataTranslations = {
+            ro: {
+                "Masculin": "Masculin",
+                "Feminin": "Feminin",
+                "Altul": "Altul",
+                "Zilnic": "Zilnic",
+                "De câteva ori pe săptămână": "De câteva ori pe săptămână",
+                "Rar": "Rar",
+                "PC": "PC",
+                "Consolă": "Consolă",
+                "Telefon": "Telefon",
+                "PS": "PS",
+                "PS/VR": "PS/VR",
+                "Acțiune": "Acțiune",
+                "Aventură": "Aventură",
+                "Strategie": "Strategie",
+                "RPG": "RPG",
+                "Horror": "Horror",
+                "Sandbox": "Sandbox",
+                "Platformă": "Platformă",
+                "Simulare": "Simulare",
+                "Shooter-e": "Shooter-e",
+                "Solo": "Solo",
+                "Multiplayer": "Multiplayer",
+                "Nu contează": "Nu contează",
+                "Sub 30 min": "Sub 30 min",
+                "30–60 min": "30–60 min",
+                "1–2 ore": "1–2 ore",
+                "Peste 2 ore": "Peste 2 ore",
+                "First person": "First person",
+                "Third person": "Third person",
+                "2D": "2D",
+                "Top-down": "Top-down",
+                "Povestea": "Povestea",
+                "Gameplay-ul": "Gameplay-ul",
+                "Grafica": "Grafica",
+                "Atmosfera": "Atmosfera",
+                "Muzica": "Muzica",
+                "Provocarea": "Provocarea",
+                "Inovația": "Inovația",
+                "Realist": "Realist",
+                "Stilizat/desenat": "Stilizat/desenat",
+                "Pixel art": "Pixel art",
+                "Deloc": "Deloc",
+                "Puțin": "Puțin",
+                "Moderat": "Moderat",
+                "Foarte mult": "Foarte mult",
+                "Ușor": "Ușor",
+                "Provocator": "Provocator",
+                "Extrem": "Extrem",
+                "Relaxantă": "Relaxantă",
+                "Întunecată": "Întunecată",
+                "Melancolică": "Melancolică",
+                "Misterioasă": "Misterioasă",
+                "Energică": "Energică",
+                "Da": "Da",
+                "Nu": "Nu",
+                "Nu-mi amintesc": "Nu-mi amintesc",
+                "Liniară": "Liniară",
+                "Cu finaluri multiple": "Cu finaluri multiple",
+                "Fără poveste": "Fără poveste"
+            },
+            ru: {
+                "Masculin": "Мужской",
+                "Feminin": "Женский",
+                "Altul": "Другой",
+                "Zilnic": "Ежедневно",
+                "De câteva ori pe săptămână": "Несколько раз в неделю",
+                "Rar": "Редко",
+                "PC": "ПК",
+                "Consolă": "Консоль",
+                "Telefon": "Телефон",
+                "PS": "PlayStation",
+                "PS/VR": "PS/VR",
+                "Acțiune": "Экшен",
+                "Aventură": "Приключения",
+                "Strategie": "Стратегия",
+                "RPG": "RPG",
+                "Horror": "Хоррор",
+                "Sandbox": "Песочница",
+                "Platformă": "Платформер",
+                "Simulare": "Симулятор",
+                "Shooter-e": "Шутер",
+                "Solo": "Одиночная",
+                "Multiplayer": "Мультиплеер",
+                "Nu contează": "Не важно",
+                "Sub 30 min": "До 30 мин",
+                "30–60 min": "30–60 мин",
+                "1–2 ore": "1–2 часа",
+                "Peste 2 ore": "Более 2 часов",
+                "First person": "От первого лица",
+                "Third person": "От третьего лица",
+                "2D": "2D",
+                "Top-down": "Сверху вниз",
+                "Povestea": "Сюжет",
+                "Gameplay-ul": "Геймплей",
+                "Grafica": "Графика",
+                "Atmosfera": "Атмосфера",
+                "Muzica": "Музыка",
+                "Provocarea": "Сложность",
+                "Inovația": "Инновации",
+                "Realist": "Реалистичный",
+                "Stilizat/desenat": "Стилизованный",
+                "Pixel art": "Пиксель-арт",
+                "Deloc": "Совсем нет",
+                "Puțin": "Немного",
+                "Moderat": "Умеренно",
+                "Foarte mult": "Очень",
+                "Ușor": "Легкий",
+                "Provocator": "Сложный",
+                "Extrem": "Экстрим",
+                "Relaxantă": "Расслабляющая",
+                "Întunecată": "Темная",
+                "Melancolică": "Меланхоличная",
+                "Misterioasă": "Загадочная",
+                "Energică": "Энергичная",
+                "Da": "Да",
+                "Nu": "Нет",
+                "Nu-mi amintesc": "Не помню",
+                "Liniară": "Линейная",
+                "Cu finaluri multiple": "С множеством концовок",
+                "Fără poveste": "Без истории"
+            },
+            en: {
+                "Masculin": "Male",
+                "Feminin": "Female",
+                "Altul": "Other",
+                "Zilnic": "Daily",
+                "De câteva ori pe săptămână": "Several times a week",
+                "Rar": "Rarely",
+                "PC": "PC",
+                "Consolă": "Console",
+                "Telefon": "Phone",
+                "PS": "PlayStation",
+                "PS/VR": "PS/VR",
+                "Acțiune": "Action",
+                "Aventură": "Adventure",
+                "Strategie": "Strategy",
+                "RPG": "RPG",
+                "Horror": "Horror",
+                "Sandbox": "Sandbox",
+                "Platformă": "Platformer",
+                "Simulare": "Simulation",
+                "Shooter-e": "Shooter",
+                "Solo": "Solo",
+                "Multiplayer": "Multiplayer",
+                "Nu contează": "Doesn't matter",
+                "Sub 30 min": "Under 30 min",
+                "30–60 min": "30–60 min",
+                "1–2 ore": "1–2 hours",
+                "Peste 2 ore": "Over 2 hours",
+                "First person": "First person",
+                "Third person": "Third person",
+                "2D": "2D",
+                "Top-down": "Top-down",
+                "Povestea": "Story",
+                "Gameplay-ul": "Gameplay",
+                "Grafica": "Graphics",
+                "Atmosfera": "Atmosphere",
+                "Muzica": "Music",
+                "Provocarea": "Challenge",
+                "Inovația": "Innovation",
+                "Realist": "Realistic",
+                "Stilizat/desenat": "Stylized",
+                "Pixel art": "Pixel art",
+                "Deloc": "Not at all",
+                "Puțin": "A little",
+                "Moderat": "Moderately",
+                "Foarte mult": "Very much",
+                "Ușor": "Easy",
+                "Provocator": "Challenging",
+                "Extrem": "Extreme",
+                "Relaxantă": "Relaxing",
+                "Întunecată": "Dark",
+                "Melancolică": "Melancholic",
+                "Misterioasă": "Mysterious",
+                "Energică": "Energetic",
+                "Da": "Yes",
+                "Nu": "No",
+                "Nu-mi amintesc": "Don't remember",
+                "Liniară": "Linear",
+                "Cu finaluri multiple": "Multiple endings",
+                "Fără poveste": "No story"
+            }
+        };
+
+        // Starea curentă
+        let currentLanguage = 'ro';
+        let currentAgeGroup = 'all';
+
+        // Inițializare
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeLanguage();
+            initializeAgeFilters();
+            renderCharts();
+        });
+
+        // Funcții pentru limbă
+        function initializeLanguage() {
+            const langButtons = document.querySelectorAll('.lang-btn');
+            langButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const lang = this.getAttribute('data-lang');
+                    changeLanguage(lang);
+                });
+            });
+        }
+
+        function changeLanguage(lang) {
+            currentLanguage = lang;
+            
+            // Actualizare butoane active
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.getAttribute('data-lang') === lang) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            // Actualizare text
+            document.getElementById('header-title').textContent = translations[lang]['header-title'];
+            document.getElementById('footer-text').textContent = translations[lang]['footer-text'];
+            
+            // Actualizare butoane filtre
+            document.getElementById('btn-all').textContent = translations[lang]['all-ages'];
+            document.getElementById('btn-18-25').textContent = translations[lang]['18-25'];
+            document.getElementById('btn-26-35').textContent = translations[lang]['26-35'];
+            document.getElementById('btn-36-50').textContent = translations[lang]['36-50'];
+            document.getElementById('btn-sub-18').textContent = translations[lang]['sub-18'];
+            document.getElementById('btn-peste-50').textContent = translations[lang]['peste-50'];
+            
+            // Re-render charts with new language
+            renderCharts();
+        }
+
+        // Funcții pentru filtrele de vârstă
+        function initializeAgeFilters() {
+            const filterButtons = document.querySelectorAll('.filter-btn');
+            filterButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const ageGroup = this.getAttribute('data-age');
+                    changeAgeGroup(ageGroup);
+                });
+            });
+        }
+
+        function changeAgeGroup(ageGroup) {
+            currentAgeGroup = ageGroup;
+            
+            // Actualizare butoane active
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.getAttribute('data-age') === ageGroup) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            // Re-render charts with new age group
+            renderCharts();
+        }
+
+        // Funcții pentru diagrame
+        function renderCharts() {
+            const chartsContainer = document.querySelector('.charts-container');
+            chartsContainer.innerHTML = '';
+            
+            // Adăugare diagramă pentru distribuția pe vârste (doar pentru toate vârstele)
+            if (currentAgeGroup === 'all') {
+                createAgeDistributionChart();
+            }
+            
+            // Creare diagrame pentru fiecare categorie
+            const categories = [
+                'gender', 'frequency', 'devices', 'genres', 'play_mode', 
+                'session_duration', 'perspective', 'attraction', 'visual_style', 
+                'choice_importance', 'difficulty', 'atmosphere', 'played_for_story', 
+                'serious_themes', 'narrative_structure'
+            ];
+            
+            categories.forEach(category => {
+                createChart(category, translations[currentLanguage][category] || category);
+            });
+        }
+
+        function createAgeDistributionChart() {
+            const ageData = data.all.age;
+            const labels = Object.keys(ageData).map(key => translations[currentLanguage][key] || key);
+            const values = Object.values(ageData);
+            
+            const canvas = document.createElement('canvas');
+            const card = createChartCard(translations[currentLanguage]['age-distribution'], canvas);
+            document.querySelector('.charts-container').appendChild(card);
+            
+            new Chart(canvas, {
+                type: 'pie',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: [
+                            '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right'
+                        },
+                        title: {
+                            display: true,
+                            text: translations[currentLanguage]['age-distribution']
+                        }
+                    }
+                }
+            });
+        }
+
+        function createChart(category, title) {
+            const categoryData = data[currentAgeGroup][category];
+            if (!categoryData) return;
+            
+            const labels = Object.keys(categoryData).map(key => dataTranslations[currentLanguage][key] || key);
+            const values = Object.values(categoryData);
+            
+            const canvas = document.createElement('canvas');
+            const card = createChartCard(title, canvas);
+            document.querySelector('.charts-container').appendChild(card);
+            
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: translations[currentLanguage]['percent'],
+                        data: values,
+                        backgroundColor: '#3f51b5',
+                        borderColor: '#303f9f',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        title: {
+                            display: true,
+                            text: title
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: translations[currentLanguage]['percent']
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createChartCard(title, canvas) {
+            const card = document.createElement('div');
+            card.className = 'chart-card';
+            
+            const titleElement = document.createElement('h3');
+            titleElement.className = 'chart-title';
+            titleElement.textContent = title;
+            
+            const wrapper = document.createElement('div');
+            wrapper.className = 'chart-wrapper';
+            wrapper.appendChild(canvas);
+            
+            card.appendChild(titleElement);
+            card.appendChild(wrapper);
+            
+            return card;
+        }
+    </script>
+</body>
+</html>
